@@ -1,0 +1,25 @@
+# Laver en udgivelse (fx v1.2.0), når VERSION i retro-afspiller.js ændres på main.
+# HACS ser udgivelsen og tilbyder opdateringen.
+name: Udgivelse
+on:
+  push:
+    branches: [main]
+    paths: [retro-afspiller.js]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Opret udgivelse, hvis den ikke findes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -oP "const VERSION = '\K[0-9.]+" retro-afspiller.js)
+          [ -n "$v" ] || { echo "Ingen VERSION fundet"; exit 1; }
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "v$v findes allerede"; exit 0
+          fi
+          notes=$(awk -v v="$v" '$0 ~ "^## "v {f=1; next} /^## / {f=0} f' CHANGELOG.md)
+          gh release create "v$v" retro-afspiller.js --title "Retro-afspiller $v" --notes "${notes:-Retro-afspiller $v}"
