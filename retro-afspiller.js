@@ -14,7 +14,7 @@
 //   stations_dk: [...]                         Danske
 //   stations_local: [...]                      Lokalt
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const FALLBACK = { h: 205, s: 45 };
 const STORE = 'retro-afspiller';
 const KEYS = [
@@ -51,6 +51,7 @@ const I = {
 const esc = (s) => String(s ?? '');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const isRadioId = (id) => /:\/\/radio\//.test(id || '');
+const isConnectId = (id) => /^spotify_connect:\/\//.test(id || '');
 
 class RetroAfspiller extends HTMLElement {
   setConfig(config) {
@@ -530,7 +531,7 @@ class RetroAfspiller extends HTMLElement {
 
   // ---------- favorit og lignende ----------
   async _loadFavorite() {
-    if (!this._hass || !this._config.queue_entry_id || isRadioId(this._cid)) return;
+    if (!this._hass || !this._config.queue_entry_id || isRadioId(this._cid) || isConnectId(this._cid)) return;
     try {
       const r = await this._ask('mass_queue', 'get_queue_items', { entity: this._config.entity, limit_before: 0, limit_after: 0 });
       const cur = r?.[this._config.entity]?.[0];
@@ -910,6 +911,7 @@ class RetroAfspiller extends HTMLElement {
   // ---------- kø ----------
   async _loadQueue() {
     const el = this._$('queueList');
+    if (isConnectId(this._cid)) return this._msg(el, 'Der spilles via Spotify Connect. Køen styres fra Spotify-appen.');
     if (!el.childNodes.length) this._msg(el, 'Henter køen …');
     try {
       const r = await this._ask('mass_queue', 'get_queue_items', { entity: this._config.entity, limit_before: 0, limit_after: 60 });
